@@ -43,3 +43,20 @@ def test_identity_knows_the_internship_forecasting_work():
     from resources import facts
 
     assert "R² 0.69" in facts["past_roles"][0]
+
+
+def test_language_instruction_follows_the_visitor():
+    from lang import language_instruction
+
+    assert "Spanish" in language_instruction("¿Estás buscando trabajo ahora mismo?")
+    assert "English" in language_instruction("Are you looking for a job right now?")
+
+
+def test_server_adds_the_language_instruction(monkeypatch, tmp_path):
+    import server
+
+    monkeypatch.setattr(server, "MEMORY_DIR", str(tmp_path))
+    monkeypatch.setattr(server, "classify", lambda m: {"intent": "other", "tools": [], "notify": False})
+    monkeypatch.setattr(server, "retrieve", lambda *a, **k: [])
+    turn = server.prepare_turn(server.ChatRequest(message="¿Estás buscando trabajo?"))
+    assert turn["specialist_block"].endswith("Write your whole answer in Spanish.")

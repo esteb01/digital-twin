@@ -12,6 +12,7 @@ import boto3
 from botocore.exceptions import ClientError
 from context import prompt
 from guard import is_prompt_extraction, refusal_for
+from lang import language_instruction
 from agents import specialist_instructions
 from rag import format_context, retrieve, sources_payload
 from router import classify, source_type_for_intent
@@ -258,6 +259,7 @@ def prepare_turn(request: ChatRequest) -> Dict:
         format_context(chunks),
         tool_notes,
     )
+    specialist_block = f"{specialist_block}\n\n{language_instruction(request.message)}"
     return {
         "session_id": session_id,
         "store": store,
