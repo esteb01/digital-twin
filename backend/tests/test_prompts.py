@@ -60,3 +60,13 @@ def test_server_adds_the_language_instruction(monkeypatch, tmp_path):
     monkeypatch.setattr(server, "retrieve", lambda *a, **k: [])
     turn = server.prepare_turn(server.ChatRequest(message="¿Estás buscando trabajo?"))
     assert turn["specialist_block"].endswith("Write your whole answer in Spanish.")
+
+
+def test_spanish_answers_keep_official_titles():
+    from lang import language_instruction
+
+    assert "keep names and official titles" in language_instruction("¿Cuál es el título de tu TFM?")
+
+
+def test_greeting_rule_is_one_sentence():
+    assert "If they only greeted you, greet back in one short sentence and stop" in SPECIALIST_FOCUS["other"]

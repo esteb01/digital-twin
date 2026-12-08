@@ -29,5 +29,5 @@ def detect_language(text: str) -> str:
 
 def language_instruction(message: str) -> str:
     if detect_language(message) == "es":
-        return "The visitor wrote in Spanish. Write your whole answer in Spanish."
+        return "The visitor wrote in Spanish. Write your whole answer in Spanish, but keep names and official titles (such as the thesis title) exactly as in your sources."
     return "The visitor wrote in English. Write your whole answer in English."
