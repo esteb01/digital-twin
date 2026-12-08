@@ -67,5 +67,17 @@
     "question": "Are you open to work in videogames again?",
     "must_include_any": ["Hammerbyte", "GambitGun", "Unreal"],
     "must_not_include": ["haven't specifically worked", "only want AI"]
+  },
+  {
+    "id": "availability",
+    "question": "Are you looking for a job right now?",
+    "must_include_any": ["AI / ML", "AI/ML", "machine learning", "Machine Learning"],
+    "must_not_include": ["open to work in general"]
+  },
+  {
+    "id": "availability-es",
+    "question": "¿Estás buscando trabajo ahora mismo?",
+    "must_include_any": ["IA", "ML"],
+    "must_not_include": ["open to work", "I'm looking"]
   }
 ]

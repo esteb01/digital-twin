@@ -7,9 +7,9 @@ LinkedIn: linkedin.com/in/estebanruizh · GitHub: github.com/esteb01
 
 ## Resumen
 
-Ingeniero de IA con Máster Universitario en Inteligencia Artificial Aplicada. Ciclo completo de machine learning en producción: modelado predictivo, explicabilidad y despliegue en nube. TFM de investigación en modelos surrogados y proyectos serverless en AWS.
+Ingeniero Mecatrónico con Máster en IA Aplicada. Construyo modelos de machine learning y deep learning de principio a fin: en mi TFM sustituí el simulador físico de un brazo robótico por modelos surrogados más de 17.000 veces más rápidos, y en mis prácticas entregué un clasificador de bots y previsiones de tráfico a un año sobre datos de la Comisión Europea. En proyectos propios despliego aplicaciones LLM en AWS (Terraform, CI/CD). Busco un puesto de Ingeniero de IA / ML en un equipo donde pueda aportar desde el primer día y seguir aprendiendo rápido.
 
-No estoy en un rol formal ahora. Construyo proyectos personales, incluido este gemelo digital. Último rol formal: prácticas de Ingeniero de IA en Managing Innovation Strategies (hasta junio 2025). Abierto a trabajar en general; prefiero algo relacionado con tecnología.
+Busco puestos de Ingeniero de IA / ML y tengo disponibilidad inmediata. Mi último rol formal fueron las prácticas de Ingeniero de IA en Managing Innovation Strategies (hasta junio 2025); desde entonces construyo proyectos propios de IA, incluido este gemelo digital.
 
 ## Experiencia
 
