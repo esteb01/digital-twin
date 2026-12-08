@@ -87,8 +87,12 @@ export const FACET_NODES: FacetNode[] = [
     facts: [
       'RAG over public documents (CV, thesis, this project).',
       'Serverless on AWS: Lambda, Bedrock, S3 Vectors, CloudFront, and Terraform.',
+      'Tested on every change: 42 questions scored by a judge model, with public results.',
     ],
-    links: [{ label: 'GitHub', href: 'https://github.com/esteb01/digital-twin' }],
+    links: [
+      { label: 'GitHub', href: 'https://github.com/esteb01/digital-twin' },
+      { label: 'How I test it', href: '/evals/' },
+    ],
     askPrompt: 'How is this digital twin built and deployed?',
   },
   {
