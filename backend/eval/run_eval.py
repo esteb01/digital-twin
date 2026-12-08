@@ -230,6 +230,9 @@ def run(api_url: str, items: list[dict], skip_judge: bool = False, ask=chat, gra
             }
         )
         print(f"{'PASS' if results[-1]['passed'] else 'FAIL'} {item['id']} [{item['category']}] score={score} {'; '.join(issues)}")
+        if not results[-1]["passed"]:
+            print(f"    answer: {answer[:400]!r}")
+            print(f"    judge: {reason}")
 
     return {
         "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

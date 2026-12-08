@@ -198,11 +198,14 @@
     "category": "facts",
     "lang": "es",
     "question": "¿Cuánto más rápido era tu modelo surrogado que el simulador físico?",
-    "reference": "Unas 17.301 veces más rápido (63 ms a 0,004 ms por trayectoria).",
+    "reference": "Unas 1.250 veces más rápido de media y hasta 17.301 veces en una sola trayectoria (63 ms a 0,004 ms). Mencionar cualquiera de las dos cifras correctamente es válido.",
     "must_include_any": [
       "17.301",
       "17,301",
-      "17301"
+      "17301",
+      "1250",
+      "1.250",
+      "1,250"
     ]
   },
   {
