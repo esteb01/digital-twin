@@ -24,7 +24,7 @@ I'm looking for AI / ML Engineer roles and available to start now. My last forma
 
 ## Cost
 
-Monthly AWS Budget **$30**, email at 50/80/100%. At 100% a Budget Action attaches an IAM deny for Bedrock on the Lambda role. CloudWatch alarms fire above 200 Lambda or Bedrock invocations in an hour. Day-to-day `cost_tier` is `minimal` (no provisioned concurrency, no Nova Pro).
+Monthly AWS Budget **$30** of gross usage (protects the credits), email at 50/80/100%. At 100% a Budget Action attaches an IAM deny for Bedrock on the Lambda and eval roles. A second budget counts cost **after credits** and does the same at **$1**: it stays at $0 while the credits last, so the first real dollar cuts Bedrock off. CloudWatch alarms fire above 200 Lambda or Bedrock invocations in an hour. Day-to-day `cost_tier` is `minimal` (no provisioned concurrency, no Nova Pro).
 
 ## Local
 
