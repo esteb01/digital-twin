@@ -99,6 +99,18 @@ variable "langfuse_host" {
   default     = "https://cloud.langfuse.com"
 }
 
+variable "rate_limit_per_hour" {
+  description = "Messages a visitor can send per hour"
+  type        = number
+  default     = 20
+}
+
+variable "max_message_chars" {
+  description = "Longest message the twin accepts"
+  type        = number
+  default     = 500
+}
+
 variable "memory_retention_days" {
   description = "Days before stored conversations are deleted from the memory bucket"
   type        = number

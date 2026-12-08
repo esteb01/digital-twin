@@ -68,6 +68,7 @@ def main():
         "lang.py",
         "greetings.py",
         "observability.py",
+        "ratelimit.py",
         "run.sh",
     ]:
         if os.path.exists(file):

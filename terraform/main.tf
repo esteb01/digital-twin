@@ -45,6 +45,32 @@ resource "aws_s3_bucket_lifecycle_configuration" "memory" {
       days = var.memory_retention_days
     }
   }
+
+  # Hashed rate-limit counters only matter for an hour.
+  rule {
+    id     = "expire-rate-limit-counters"
+    status = "Enabled"
+
+    filter {
+      prefix = "ratelimit/"
+    }
+
+    expiration {
+      days = 1
+    }
+  }
+}
+
+# Salt for hashing visitor IPs in the rate limiter (the IP itself is never stored).
+resource "random_password" "rate_limit_salt" {
+  length  = 48
+  special = false
+}
+
+# Lets the evaluation skip the rate limit; read from the Lambda's settings by the eval role.
+resource "random_password" "eval_token" {
+  length  = 40
+  special = false
 }
 
 resource "aws_s3_bucket_ownership_controls" "memory" {
@@ -194,6 +220,10 @@ resource "aws_lambda_function" "api" {
       LANGFUSE_SECRET_KEY      = var.langfuse_secret_key
       LANGFUSE_HOST            = var.langfuse_host
       TWIN_ENVIRONMENT         = var.environment
+      RATE_LIMIT_SALT          = random_password.rate_limit_salt.result
+      RATE_LIMIT_PER_HOUR      = tostring(var.rate_limit_per_hour)
+      MAX_MESSAGE_CHARS        = tostring(var.max_message_chars)
+      EVAL_TOKEN               = random_password.eval_token.result
       GITHUB_OWNER             = var.github_owner
       GITHUB_REPOS             = "digital-twin,TFM_Surrogate_Robot"
       RAG_ENABLED              = "true"

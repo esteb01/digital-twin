@@ -59,7 +59,7 @@ def chat(api_url: str, question: str, timeout: int = 60) -> str:
     request = urllib.request.Request(
         f"{api_url.rstrip('/')}/chat",
         data=payload,
-        headers={"Content-Type": "application/json", "X-Twin-Eval": "1"},  # tagged as eval in Langfuse
+        headers={"Content-Type": "application/json", "X-Twin-Eval": os.getenv("TWIN_EVAL_TOKEN", "1")},  # skips the rate limit, tagged "eval"
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:

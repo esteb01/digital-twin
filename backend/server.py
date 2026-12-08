@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -14,7 +14,8 @@ from context import prompt
 import observability
 from greetings import greeting_reply
 from guard import is_prompt_extraction, refusal_for
-from lang import language_instruction
+from lang import detect_language, language_instruction
+import ratelimit
 from agents import specialist_instructions
 from rag import format_context, retrieve, sources_payload
 from router import classify, source_type_for_intent
@@ -197,9 +198,26 @@ def iter_bedrock_text(
             yield text
 
 
-def guarded_turn(request: ChatRequest) -> Optional[Dict]:
-    """Answer prompt-extraction attempts and bare greetings without calling the model."""
-    if is_prompt_extraction(request.message):
+def client_ip(http_request: Optional[Request]) -> Optional[str]:
+    """First hop of X-Forwarded-For (set by the Lambda Function URL), else the socket peer."""
+    if http_request is None:
+        return None
+    forwarded = http_request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return http_request.client.host if http_request.client else None
+
+
+def guarded_turn(request: ChatRequest, ip: Optional[str] = None, eval_traffic: bool = False) -> Optional[Dict]:
+    """Answer over-long messages, rate-limited visitors, prompt-extraction attempts
+    and bare greetings without calling the model."""
+    spanish = detect_language(request.message) == "es"
+    if len(request.message) > ratelimit.MAX_CHARS:
+        reply, intent = (ratelimit.TOO_LONG_ES if spanish else ratelimit.TOO_LONG_EN), "too_long"
+    elif not eval_traffic and not ratelimit.allow(ip):
+        reply, intent = (ratelimit.LIMIT_ES if spanish else ratelimit.LIMIT_EN), "rate_limited"
+        print("ratelimit: visitor over the hourly limit")
+    elif is_prompt_extraction(request.message):
         reply, intent = refusal_for(request.message), "guard"
         print("guard: refused a prompt-extraction request")
     else:
@@ -219,8 +237,8 @@ def guarded_turn(request: ChatRequest) -> Optional[Dict]:
     }
 
 
-def prepare_turn(request: ChatRequest) -> Dict:
-    guarded = guarded_turn(request)
+def prepare_turn(request: ChatRequest, ip: Optional[str] = None, eval_traffic: bool = False) -> Dict:
+    guarded = guarded_turn(request, ip, eval_traffic)
     if guarded:
         return guarded
     session_id = request.session_id or str(uuid.uuid4())
@@ -342,10 +360,11 @@ async def health_check():
 
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest, x_twin_eval: Optional[str] = Header(default=None)):
+async def chat(request: ChatRequest, http_request: Request, x_twin_eval: Optional[str] = Header(default=None)):
+    eval_traffic = ratelimit.is_eval(x_twin_eval)
     try:
         started = datetime.now()
-        turn = prepare_turn(request)
+        turn = prepare_turn(request, client_ip(http_request), eval_traffic)
         if turn.get("reply"):
             assistant_response, usage = turn["reply"], {}
         else:
@@ -355,7 +374,7 @@ async def chat(request: ChatRequest, x_twin_eval: Optional[str] = Header(default
                 turn["specialist_block"],
             )
         persist_turn(turn, request.message, assistant_response)
-        trace_turn(turn, request.message, assistant_response, usage, started, bool(x_twin_eval))
+        trace_turn(turn, request.message, assistant_response, usage, started, eval_traffic)
         return ChatResponse(
             response=assistant_response,
             session_id=turn["session_id"],
@@ -370,10 +389,11 @@ async def chat(request: ChatRequest, x_twin_eval: Optional[str] = Header(default
 
 
 @app.post("/chat/stream")
-async def chat_stream(request: ChatRequest, x_twin_eval: Optional[str] = Header(default=None)):
+async def chat_stream(request: ChatRequest, http_request: Request, x_twin_eval: Optional[str] = Header(default=None)):
     started = datetime.now()
+    eval_traffic = ratelimit.is_eval(x_twin_eval)
     try:
-        turn = prepare_turn(request)
+        turn = prepare_turn(request, client_ip(http_request), eval_traffic)
     except HTTPException:
         raise
     except Exception as e:
@@ -394,7 +414,7 @@ async def chat_stream(request: ChatRequest, x_twin_eval: Optional[str] = Header(
                 parts.append(text)
                 yield _sse({"text": text})
             persist_turn(turn, request.message, "".join(parts))
-            trace_turn(turn, request.message, "".join(parts), usage, started, bool(x_twin_eval))
+            trace_turn(turn, request.message, "".join(parts), usage, started, eval_traffic)
             yield _sse(
                 {
                     "done": True,

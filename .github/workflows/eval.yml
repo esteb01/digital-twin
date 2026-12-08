@@ -93,7 +93,15 @@ jobs:
 
       - name: Point at the live twin
         if: steps.scope.outputs.run == 'true' && steps.scope.outputs.mode == 'live'
-        run: echo "EVAL_API_URL=${{ secrets.EVAL_API_URL }}" >> "$GITHUB_ENV"
+        run: |
+          echo "EVAL_API_URL=${{ secrets.EVAL_API_URL }}" >> "$GITHUB_ENV"
+          # The token lets the 43 questions skip the visitor rate limit.
+          TOKEN=$(aws lambda get-function-configuration --function-name "$FUNCTION_NAME" \
+            --query 'Environment.Variables.EVAL_TOKEN' --output text)
+          if [ -n "$TOKEN" ] && [ "$TOKEN" != "None" ]; then
+            echo "::add-mask::$TOKEN"
+            echo "TWIN_EVAL_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          fi
 
       - name: Evaluate
         id: eval
