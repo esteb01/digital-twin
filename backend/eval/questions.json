@@ -176,7 +176,7 @@
     "category": "facts",
     "lang": "en",
     "question": "What do you do outside work?",
-    "reference": "Reading, cooking, the gym and video games. No invented book titles, routines or teams.",
+    "reference": "Reading, cooking (food chemistry, slow cooking), the gym and video games (CS2, Valorant, LoL). It may mention MasaMadre, a private, unpublished game-design document; that is in the record. No invented book titles, routines or teams.",
     "must_include_any": [
       "read",
       "cook",

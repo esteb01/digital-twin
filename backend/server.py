@@ -11,6 +11,7 @@ from datetime import datetime
 import boto3
 from botocore.exceptions import ClientError
 from context import prompt
+from guard import is_prompt_extraction, refusal_for
 from agents import specialist_instructions
 from rag import format_context, retrieve, sources_payload
 from router import classify, source_type_for_intent
@@ -187,7 +188,28 @@ def iter_bedrock_text(conversation: List[Dict], user_message: str, specialist_bl
             yield text
 
 
+def guarded_turn(request: ChatRequest) -> Optional[Dict]:
+    """Answer prompt-extraction attempts without calling the model."""
+    if not is_prompt_extraction(request.message):
+        return None
+    session_id = request.session_id or str(uuid.uuid4())
+    store = load_store(session_id)
+    print("guard: refused a prompt-extraction request")
+    return {
+        "session_id": session_id,
+        "store": store,
+        "conversation": store["messages"],
+        "specialist_block": "",
+        "sources": [],
+        "intent": "guard",
+        "reply": refusal_for(request.message),
+    }
+
+
 def prepare_turn(request: ChatRequest) -> Dict:
+    guarded = guarded_turn(request)
+    if guarded:
+        return guarded
     session_id = request.session_id or str(uuid.uuid4())
     store = load_store(session_id)
     conversation = store["messages"]
@@ -294,7 +316,7 @@ async def health_check():
 async def chat(request: ChatRequest):
     try:
         turn = prepare_turn(request)
-        assistant_response = call_bedrock(
+        assistant_response = turn.get("reply") or call_bedrock(
             turn["conversation"],
             request.message,
             turn["specialist_block"],
@@ -326,11 +348,12 @@ async def chat_stream(request: ChatRequest):
     def generate() -> Iterator[str]:
         parts: List[str] = []
         try:
-            for text in iter_bedrock_text(
+            chunks = [turn["reply"]] if turn.get("reply") else iter_bedrock_text(
                 turn["conversation"],
                 request.message,
                 turn["specialist_block"],
-            ):
+            )
+            for text in chunks:
                 parts.append(text)
                 yield _sse({"text": text})
             persist_turn(turn, request.message, "".join(parts))
