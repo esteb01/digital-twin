@@ -9,7 +9,7 @@ import observability
 import server
 
 
-def _batch(**overrides):
+def _payload(**overrides):
     started = datetime(2026, 12, 8, 20, 0, 0)
     args = dict(
         session_id="s1",
@@ -24,26 +24,44 @@ def _batch(**overrides):
         tags=["visitor"],
     )
     args.update(overrides)
-    return observability.build_batch(**args)
+    return observability.build_payload(**args)
 
 
-def test_trace_and_generation_carry_the_turn():
-    trace, generation = _batch()
-    assert trace["type"] == "trace-create" and generation["type"] == "generation-create"
-    assert trace["body"]["sessionId"] == "s1"
-    assert trace["body"]["metadata"] == {"intent": "tfm", "sources": ["tfm/README.md"], "latency_ms": 850}
-    assert generation["body"]["traceId"] == trace["body"]["id"]
-    assert generation["body"]["usageDetails"] == {"input": 120, "output": 30}
+def _spans(payload):
+    return payload["resourceSpans"][0]["scopeSpans"][0]["spans"]
+
+
+def _attrs(span):
+    out = {}
+    for a in span["attributes"]:
+        v = a["value"]
+        out[a["key"]] = v.get("stringValue", v.get("intValue", [x.get("stringValue") for x in v.get("arrayValue", {}).get("values", [])]))
+    return out
+
+
+def test_root_span_and_generation():
+    root, gen = _spans(_payload())
+    assert gen["traceId"] == root["traceId"] and gen["parentSpanId"] == root["spanId"]
+    assert len(root["traceId"]) == 32 and len(root["spanId"]) == 16
+    r, g = _attrs(root), _attrs(gen)
+    assert r["langfuse.trace.name"] == "chat"
+    assert r["langfuse.session.id"] == "s1" and g["langfuse.session.id"] == "s1"
+    assert r["langfuse.trace.tags"] == ["visitor"]
+    assert r["langfuse.trace.metadata.latency_ms"] == "850"
+    assert json.loads(r["langfuse.observation.input"]) == {"message": "thesis?"}
+    assert g["langfuse.observation.type"] == "generation"
+    assert json.loads(g["langfuse.observation.usage_details"]) == {"input": 120, "output": 30}
+    assert int(root["endTimeUnixNano"]) - int(root["startTimeUnixNano"]) == 850_000_000
 
 
 def test_no_generation_when_no_model_ran():
-    assert [e["type"] for e in _batch(model=None)] == ["trace-create"]
+    assert [s["name"] for s in _spans(_payload(model=None))] == ["chat"]
 
 
-def test_batch_holds_no_ip_or_headers():
-    text = json.dumps(_batch())
-    for word in ("ip", "x-forwarded-for", "user-agent", "headers"):
-        assert f'"{word}"' not in text.lower()
+def test_payload_holds_no_ip_or_headers():
+    text = json.dumps(_payload()).lower()
+    for word in ("client.address", "x-forwarded-for", "user_agent", "http.request.header"):
+        assert word not in text
 
 
 def test_disabled_without_keys(monkeypatch):
@@ -53,6 +71,20 @@ def test_disabled_without_keys(monkeypatch):
         session_id="s", message="m", response="r", intent="other", sources=[], model=None,
         usage={}, started=datetime.now(), ended=datetime.now(), tags=[],
     ))
+
+
+@pytest.mark.parametrize(
+    "status,body,expected",
+    [
+        (200, "{}", None),
+        (200, '{"partialSuccess": {"rejectedSpans": 2, "errorMessage": "bad span"}}', "2 spans rejected: bad span"),
+        (401, "", "HTTP 401 (check the keys"),
+        (410, "gone", "HTTP 410: gone"),
+    ],
+)
+def test_problem(status, body, expected):
+    issue = observability.problem(status, body)
+    assert issue is None if expected is None else issue.startswith(expected)
 
 
 def test_send_failure_is_swallowed(monkeypatch):
@@ -69,14 +101,15 @@ def test_send_failure_is_swallowed(monkeypatch):
     ))
 
 
-class _Reply:
-    status = 207
+def test_quotes_around_keys_are_removed():
+    assert observability.strip_quotes(' "pk-lf-123" ') == "pk-lf-123"
 
-    def __init__(self, body=b'{"successes": [], "errors": []}'):
-        self.body = body
+
+class _Reply:
+    status = 200
 
     def read(self):
-        return self.body
+        return b"{}"
 
     def __enter__(self):
         return self
@@ -98,39 +131,8 @@ def test_chat_sends_a_tagged_trace(monkeypatch, tmp_path, header, tag):
 
     TestClient(server.app).post("/chat", json={"message": "thesis?"}, headers=header)
     (request,) = sent
-    assert request.full_url.endswith("/api/public/ingestion")
+    assert request.full_url.endswith("/api/public/otel/v1/traces")
     assert request.headers["Authorization"] == "Basic " + base64.b64encode(b"pk:sk").decode()
-    batch = json.loads(request.data)["batch"]
-    assert batch[0]["body"]["tags"] == [tag]
-    assert batch[1]["body"]["usageDetails"] == {"input": 5, "output": 2}
-
-
-def test_rejected_events_are_logged(monkeypatch, capsys):
-    monkeypatch.setattr(observability, "PUBLIC_KEY", "pk")
-    monkeypatch.setattr(observability, "SECRET_KEY", "sk")
-    body = b'{"successes": [], "errors": [{"id": "x", "status": 400, "message": "bad body"}]}'
-    monkeypatch.setattr(observability.urllib.request, "urlopen", lambda req, timeout: _Reply(body))
-    observability.record_turn(**dict(
-        session_id="s", message="m", response="r", intent="other", sources=[], model=None,
-        usage={}, started=datetime.now(), ended=datetime.now(), tags=[],
-    ))
-    assert "event rejected (400): bad body" in capsys.readouterr().out
-
-
-def test_unauthorized_points_at_the_keys(monkeypatch, capsys):
-    monkeypatch.setattr(observability, "PUBLIC_KEY", "pk")
-    monkeypatch.setattr(observability, "SECRET_KEY", "sk")
-
-    def unauthorized(*a, **k):
-        raise observability.urllib.error.HTTPError("u", 401, "Unauthorized", {}, None)
-
-    monkeypatch.setattr(observability.urllib.request, "urlopen", unauthorized)
-    observability.record_turn(**dict(
-        session_id="s", message="m", response="r", intent="other", sources=[], model=None,
-        usage={}, started=datetime.now(), ended=datetime.now(), tags=[],
-    ))
-    assert "HTTP 401 (check the keys" in capsys.readouterr().out
-
-
-def test_quotes_around_keys_are_removed():
-    assert observability.strip_quotes(' "pk-lf-123" ') == "pk-lf-123"
+    root, gen = _spans(json.loads(request.data))
+    assert _attrs(root)["langfuse.trace.tags"] == [tag]
+    assert json.loads(_attrs(gen)["langfuse.observation.usage_details"]) == {"input": 5, "output": 2}
