@@ -64,6 +64,8 @@ def main():
         "router.py",
         "agents.py",
         "tools.py",
+        "guard.py",
+        "lang.py",
         "run.sh",
     ]:
         if os.path.exists(file):

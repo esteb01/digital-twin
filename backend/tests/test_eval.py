@@ -25,6 +25,12 @@ def test_questions_file_is_well_formed():
 def test_detect_language():
     assert run_eval.detect_language("Sí, estoy buscando trabajo en el campo de la IA.") == "es"
     assert run_eval.detect_language("Yes, I am looking for AI / ML roles and I can start now.") == "en"
+    # Real false positive from the first live run: Spanish proper nouns in an English answer.
+    assert run_eval.detect_language(
+        "I studied Mechatronics, Robotics and Automation Engineering at Universidad de las Américas Puebla (UDLAP)."
+    ) == "en"
+    # Real miss from the first live run: an English answer to a Spanish question.
+    assert run_eval.detect_language("I can't share salary details. However, I can provide more details.") == "en"
 
 
 def test_heuristics_catch_each_rule():
