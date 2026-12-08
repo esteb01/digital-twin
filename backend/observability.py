@@ -16,7 +16,7 @@ import os
 import secrets
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
 
@@ -36,8 +36,12 @@ def enabled() -> bool:
     return bool(PUBLIC_KEY and SECRET_KEY)
 
 
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
 def _nanos(moment: datetime) -> str:
-    return str(int(moment.astimezone(timezone.utc).timestamp() * 1_000_000_000))
+    # Integer microseconds, so no float rounding in span durations.
+    return str((moment.astimezone(timezone.utc) - _EPOCH) // timedelta(microseconds=1) * 1000)
 
 
 def _value(value) -> Dict:
