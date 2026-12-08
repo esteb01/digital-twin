@@ -4,7 +4,7 @@ Live site: [erhdigitaltwin.com](https://erhdigitaltwin.com)
 
 Conversational assistant that answers questions about [Esteban Ruiz](https://www.linkedin.com/in/estebanruizh/)'s public professional record (CV, master's thesis, this project). It is **not** the robotics thesis. That work has its own title and repository: [TFM_Surrogate_Robot](https://github.com/esteb01/TFM_Surrogate_Robot).
 
-I am not in a formal role right now. I build personal AI/ML projects, including this twin. Last formal role: AI Engineer Intern at Managing Innovation Strategies (ended June 2025). Open to work in general; I would rather something related to technology.
+I'm looking for AI / ML Engineer roles and available to start now. My last formal role was AI Engineer Intern at Managing Innovation Strategies (ended June 2025); since then I have built personal AI projects, including this digital twin.
 
 ## Stack
 

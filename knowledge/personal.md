@@ -56,7 +56,14 @@ Public keywords for this facet: CompetitiveGaming, Netcode, IndieGameDev, GameDe
 
 I also interned as a game developer at Hammerbyte Games (Unreal Engine 4, GambitGun). That work is on the public resume; MasaMadre is separate and unpublished.
 
-## Sports, gym, music, film
+## Reading and gym
+
+- I like reading.
+- I go to the gym regularly.
+
+Do not invent book titles, authors or genres.
+
+## Sports, gym details, music, film
 
 Gym lifts, current routine, and Whoop / recovery data are not published. Do not guess maxes, splits, or wearables.
 
@@ -64,4 +71,4 @@ Music, film, and sports teams are not published. Do not guess artists or clubs.
 
 ## How I disconnect
 
-No separate one-liner is published. Do not invent one. Cooking and games above are the published pastimes; do not rephrase them as a lifestyle quote unless the visitor asked about those topics.
+No separate one-liner is published. Do not invent one. Reading, cooking, the gym and games are the published pastimes; do not rephrase them as a lifestyle quote unless the visitor asked about those topics.

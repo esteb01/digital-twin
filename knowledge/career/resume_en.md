@@ -7,9 +7,9 @@ LinkedIn: linkedin.com/in/estebanruizh · GitHub: github.com/esteb01
 
 ## Professional Summary
 
-I am an AI Engineer with an MSc in Applied Artificial Intelligence. I focus on the full machine learning production lifecycle: predictive modeling, explainability and cloud deployment. I combine applied experience in classification, time-series forecasting and MLOps with a research thesis on surrogate models, plus personal serverless deployment projects on AWS.
+Mechatronics engineer with an MSc in Applied AI. I build machine learning and deep learning models end to end: my thesis replaced a robot arm's physics simulator with surrogate models that run over 17,000× faster, and my internship delivered a bot-detection classifier and year-ahead traffic forecasts on European Commission data. In my own projects I deploy LLM applications on AWS (Terraform, CI/CD). I'm looking for an AI / ML Engineer role in a team where I can contribute from day one and keep learning fast.
 
-I am not in a formal role right now. I build personal projects, including this digital twin. Last formal role: AI Engineer Intern at Managing Innovation Strategies (ended June 2025). Open to work in general; I would rather something related to technology.
+I'm looking for AI / ML Engineer roles and available to start now. My last formal role was AI Engineer Intern at Managing Innovation Strategies (ended June 2025); since then I have built personal AI projects, including this digital twin.
 
 ## Professional Experience
 
