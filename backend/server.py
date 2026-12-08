@@ -11,6 +11,7 @@ from datetime import datetime
 import boto3
 from botocore.exceptions import ClientError
 from context import prompt
+from greetings import greeting_reply
 from guard import is_prompt_extraction, refusal_for
 from lang import language_instruction
 from agents import specialist_instructions
@@ -190,20 +191,24 @@ def iter_bedrock_text(conversation: List[Dict], user_message: str, specialist_bl
 
 
 def guarded_turn(request: ChatRequest) -> Optional[Dict]:
-    """Answer prompt-extraction attempts without calling the model."""
-    if not is_prompt_extraction(request.message):
-        return None
+    """Answer prompt-extraction attempts and bare greetings without calling the model."""
+    if is_prompt_extraction(request.message):
+        reply, intent = refusal_for(request.message), "guard"
+        print("guard: refused a prompt-extraction request")
+    else:
+        reply, intent = greeting_reply(request.message), "greeting"
+        if reply is None:
+            return None
     session_id = request.session_id or str(uuid.uuid4())
     store = load_store(session_id)
-    print("guard: refused a prompt-extraction request")
     return {
         "session_id": session_id,
         "store": store,
         "conversation": store["messages"],
         "specialist_block": "",
         "sources": [],
-        "intent": "guard",
-        "reply": refusal_for(request.message),
+        "intent": intent,
+        "reply": reply,
     }
 
 

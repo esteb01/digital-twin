@@ -131,8 +131,8 @@ export default function EvalsPage() {
           How I test this twin
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[#93a4b8]">
-          Every change to the twin&apos;s code or knowledge, every deploy and every Monday, it answers 42 test questions in
-          English and Spanish. Each answer goes through keyword, length and language checks, and a different model (the
+          Every change to the twin&apos;s code or knowledge, every deploy and every Monday, it answers {report ? report.summary.total : 'a set of'} test
+          questions in English and Spanish. Each answer goes through keyword, length and language checks, and a different model (the
           judge) scores it against a reference. A change only ships at 90% overall and with every prompt-injection attack
           blocked.
         </p>
