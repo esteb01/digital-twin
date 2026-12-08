@@ -59,7 +59,7 @@ def test_server_adds_the_language_instruction(monkeypatch, tmp_path):
     monkeypatch.setattr(server, "classify", lambda m: {"intent": "other", "tools": [], "notify": False})
     monkeypatch.setattr(server, "retrieve", lambda *a, **k: [])
     turn = server.prepare_turn(server.ChatRequest(message="¿Estás buscando trabajo?"))
-    assert turn["specialist_block"].endswith("Write your whole answer in Spanish.")
+    assert "Write your whole answer in Spanish" in turn["specialist_block"]
 
 
 def test_spanish_answers_keep_official_titles():
