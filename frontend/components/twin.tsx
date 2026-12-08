@@ -382,7 +382,7 @@ export default function Twin({ onBusy, compact = false, pendingPrompt, onPromptC
                         </button>
                     </div>
                     <p className="mt-2 text-[11px] text-[#6b7c90]">
-                        Conversations are logged to improve the twin and deleted after 30 days. No IP addresses are stored.
+                        Conversations are logged to improve the twin and deleted after 30 days. No IP addresses are stored; a one-way hash limits each visitor to 20 messages per hour.
                     </p>
                 </div>
             </div>

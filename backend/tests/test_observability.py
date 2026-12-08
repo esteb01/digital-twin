@@ -118,8 +118,14 @@ class _Reply:
         return False
 
 
-@pytest.mark.parametrize("header,tag", [({}, "visitor"), ({"X-Twin-Eval": "1"}, "eval")])
+@pytest.mark.parametrize(
+    "header,tag",
+    [({}, "visitor"), ({"X-Twin-Eval": "tok"}, "eval"), ({"X-Twin-Eval": "forged"}, "visitor")],
+)
 def test_chat_sends_a_tagged_trace(monkeypatch, tmp_path, header, tag):
+    import ratelimit
+
+    monkeypatch.setattr(ratelimit, "EVAL_TOKEN", "tok")
     monkeypatch.setattr(observability, "PUBLIC_KEY", "pk")
     monkeypatch.setattr(observability, "SECRET_KEY", "sk")
     sent = []
