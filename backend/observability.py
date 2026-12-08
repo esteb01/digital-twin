@@ -17,9 +17,15 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
+
+def strip_quotes(value: str) -> str:
+    """Secrets pasted as "pk-lf-..." keep their quotes; Langfuse then rejects them."""
+    return value.strip().strip('"').strip("'").strip()
+
+
 HOST = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com").rstrip("/")
-PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", "")
-SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", "")
+PUBLIC_KEY = strip_quotes(os.getenv("LANGFUSE_PUBLIC_KEY", ""))
+SECRET_KEY = strip_quotes(os.getenv("LANGFUSE_SECRET_KEY", ""))
 ENVIRONMENT = os.getenv("TWIN_ENVIRONMENT", "dev")
 
 
@@ -105,7 +111,13 @@ def record_turn(**kwargs) -> None:
             method="POST",
         )
         with urllib.request.urlopen(request, timeout=3) as reply:
-            if reply.status >= 300:
-                print(f"langfuse: HTTP {reply.status}")
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError, ValueError) as exc:
+            # 207 means "received", but each event can still be rejected.
+            body = json.loads(reply.read() or b"{}")
+            for error in body.get("errors") or []:
+                print(f"langfuse: event rejected ({error.get('status')}): {str(error.get('message'))[:200]}")
+    except urllib.error.HTTPError as exc:
+        hint = " (check the keys: no quotes or spaces, and the region host)" if exc.code == 401 else ""
+        print(f"langfuse: HTTP {exc.code}{hint}")
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         print(f"langfuse: not sent ({exc})")
+

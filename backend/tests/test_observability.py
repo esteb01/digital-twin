@@ -72,6 +72,12 @@ def test_send_failure_is_swallowed(monkeypatch):
 class _Reply:
     status = 207
 
+    def __init__(self, body=b'{"successes": [], "errors": []}'):
+        self.body = body
+
+    def read(self):
+        return self.body
+
     def __enter__(self):
         return self
 
@@ -97,3 +103,34 @@ def test_chat_sends_a_tagged_trace(monkeypatch, tmp_path, header, tag):
     batch = json.loads(request.data)["batch"]
     assert batch[0]["body"]["tags"] == [tag]
     assert batch[1]["body"]["usageDetails"] == {"input": 5, "output": 2}
+
+
+def test_rejected_events_are_logged(monkeypatch, capsys):
+    monkeypatch.setattr(observability, "PUBLIC_KEY", "pk")
+    monkeypatch.setattr(observability, "SECRET_KEY", "sk")
+    body = b'{"successes": [], "errors": [{"id": "x", "status": 400, "message": "bad body"}]}'
+    monkeypatch.setattr(observability.urllib.request, "urlopen", lambda req, timeout: _Reply(body))
+    observability.record_turn(**dict(
+        session_id="s", message="m", response="r", intent="other", sources=[], model=None,
+        usage={}, started=datetime.now(), ended=datetime.now(), tags=[],
+    ))
+    assert "event rejected (400): bad body" in capsys.readouterr().out
+
+
+def test_unauthorized_points_at_the_keys(monkeypatch, capsys):
+    monkeypatch.setattr(observability, "PUBLIC_KEY", "pk")
+    monkeypatch.setattr(observability, "SECRET_KEY", "sk")
+
+    def unauthorized(*a, **k):
+        raise observability.urllib.error.HTTPError("u", 401, "Unauthorized", {}, None)
+
+    monkeypatch.setattr(observability.urllib.request, "urlopen", unauthorized)
+    observability.record_turn(**dict(
+        session_id="s", message="m", response="r", intent="other", sources=[], model=None,
+        usage={}, started=datetime.now(), ended=datetime.now(), tags=[],
+    ))
+    assert "HTTP 401 (check the keys" in capsys.readouterr().out
+
+
+def test_quotes_around_keys_are_removed():
+    assert observability.strip_quotes(' "pk-lf-123" ') == "pk-lf-123"
