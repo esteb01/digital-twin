@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -11,6 +11,7 @@ from datetime import datetime
 import boto3
 from botocore.exceptions import ClientError
 from context import prompt
+import observability
 from greetings import greeting_reply
 from guard import is_prompt_extraction, refusal_for
 from lang import language_instruction
@@ -160,7 +161,8 @@ def _raise_bedrock(error: ClientError) -> None:
     raise HTTPException(status_code=500, detail=f"Bedrock error: {str(error)}")
 
 
-def call_bedrock(conversation: List[Dict], user_message: str, specialist_block: str) -> str:
+def call_bedrock(conversation: List[Dict], user_message: str, specialist_block: str) -> tuple[str, Dict]:
+    """Return the answer and Bedrock's token usage."""
     try:
         response = bedrock_client.converse(
             modelId=BEDROCK_MODEL_ID,
@@ -168,12 +170,15 @@ def call_bedrock(conversation: List[Dict], user_message: str, specialist_block: 
             messages=_bedrock_messages(conversation, user_message),
             inferenceConfig=INFERENCE_CONFIG,
         )
-        return response["output"]["message"]["content"][0]["text"]
+        return response["output"]["message"]["content"][0]["text"], response.get("usage") or {}
     except ClientError as e:
         _raise_bedrock(e)
 
 
-def iter_bedrock_text(conversation: List[Dict], user_message: str, specialist_block: str) -> Iterator[str]:
+def iter_bedrock_text(
+    conversation: List[Dict], user_message: str, specialist_block: str, usage: Optional[Dict] = None
+) -> Iterator[str]:
+    """Yield answer text; fill `usage` with token counts from the stream's metadata event."""
     try:
         response = bedrock_client.converse_stream(
             modelId=BEDROCK_MODEL_ID,
@@ -184,6 +189,8 @@ def iter_bedrock_text(conversation: List[Dict], user_message: str, specialist_bl
     except ClientError as e:
         _raise_bedrock(e)
     for event in response["stream"]:
+        if usage is not None and "metadata" in event:
+            usage.update(event["metadata"].get("usage") or {})
         delta = event.get("contentBlockDelta", {}).get("delta", {})
         text = delta.get("text")
         if text:
@@ -293,6 +300,21 @@ def persist_turn(turn: Dict, user_message: str, assistant_response: str) -> None
     save_store(turn["session_id"], turn["store"])
 
 
+def trace_turn(turn: Dict, message: str, response: str, usage: Dict, started: datetime, is_eval: bool) -> None:
+    observability.record_turn(
+        session_id=turn["session_id"],
+        message=message,
+        response=response,
+        intent=turn["intent"],
+        sources=turn["sources"],
+        model=None if turn.get("reply") else BEDROCK_MODEL_ID,
+        usage=usage,
+        started=started,
+        ended=datetime.now(),
+        tags=["eval"] if is_eval else ["visitor"],
+    )
+
+
 def _sse(payload: Dict) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
@@ -320,15 +342,20 @@ async def health_check():
 
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, x_twin_eval: Optional[str] = Header(default=None)):
     try:
+        started = datetime.now()
         turn = prepare_turn(request)
-        assistant_response = turn.get("reply") or call_bedrock(
-            turn["conversation"],
-            request.message,
-            turn["specialist_block"],
-        )
+        if turn.get("reply"):
+            assistant_response, usage = turn["reply"], {}
+        else:
+            assistant_response, usage = call_bedrock(
+                turn["conversation"],
+                request.message,
+                turn["specialist_block"],
+            )
         persist_turn(turn, request.message, assistant_response)
+        trace_turn(turn, request.message, assistant_response, usage, started, bool(x_twin_eval))
         return ChatResponse(
             response=assistant_response,
             session_id=turn["session_id"],
@@ -343,7 +370,8 @@ async def chat(request: ChatRequest):
 
 
 @app.post("/chat/stream")
-async def chat_stream(request: ChatRequest):
+async def chat_stream(request: ChatRequest, x_twin_eval: Optional[str] = Header(default=None)):
+    started = datetime.now()
     try:
         turn = prepare_turn(request)
     except HTTPException:
@@ -354,16 +382,19 @@ async def chat_stream(request: ChatRequest):
 
     def generate() -> Iterator[str]:
         parts: List[str] = []
+        usage: Dict = {}
         try:
             chunks = [turn["reply"]] if turn.get("reply") else iter_bedrock_text(
                 turn["conversation"],
                 request.message,
                 turn["specialist_block"],
+                usage=usage,
             )
             for text in chunks:
                 parts.append(text)
                 yield _sse({"text": text})
             persist_turn(turn, request.message, "".join(parts))
+            trace_turn(turn, request.message, "".join(parts), usage, started, bool(x_twin_eval))
             yield _sse(
                 {
                     "done": True,

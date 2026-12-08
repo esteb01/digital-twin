@@ -31,6 +31,22 @@ resource "aws_s3_bucket_public_access_block" "memory" {
   restrict_public_buckets = true
 }
 
+# Conversations are deleted after memory_retention_days.
+resource "aws_s3_bucket_lifecycle_configuration" "memory" {
+  bucket = aws_s3_bucket.memory.id
+
+  rule {
+    id     = "expire-conversations"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      days = var.memory_retention_days
+    }
+  }
+}
+
 resource "aws_s3_bucket_ownership_controls" "memory" {
   bucket = aws_s3_bucket.memory.id
 
@@ -174,6 +190,10 @@ resource "aws_lambda_function" "api" {
       EMBEDDING_MODEL_ID       = var.embedding_model_id
       EMBEDDING_DIMENSIONS     = tostring(var.embedding_dimensions)
       DISCORD_WEBHOOK_URL      = var.discord_webhook_url
+      LANGFUSE_PUBLIC_KEY      = var.langfuse_public_key
+      LANGFUSE_SECRET_KEY      = var.langfuse_secret_key
+      LANGFUSE_HOST            = var.langfuse_host
+      TWIN_ENVIRONMENT         = var.environment
       GITHUB_OWNER             = var.github_owner
       GITHUB_REPOS             = "digital-twin,TFM_Surrogate_Robot"
       RAG_ENABLED              = "true"

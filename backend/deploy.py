@@ -67,6 +67,7 @@ def main():
         "guard.py",
         "lang.py",
         "greetings.py",
+        "observability.py",
         "run.sh",
     ]:
         if os.path.exists(file):

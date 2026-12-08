@@ -38,6 +38,12 @@ fi
 if [ -z "${TF_VAR_discord_webhook_url:-}" ] && [ -n "${DISCORD_WEBHOOK_URL:-}" ]; then
   export TF_VAR_discord_webhook_url="$DISCORD_WEBHOOK_URL"
 fi
+if [ -z "${TF_VAR_langfuse_public_key:-}" ] && [ -n "${LANGFUSE_PUBLIC_KEY:-}" ]; then
+  export TF_VAR_langfuse_public_key="$LANGFUSE_PUBLIC_KEY"
+fi
+if [ -z "${TF_VAR_langfuse_secret_key:-}" ] && [ -n "${LANGFUSE_SECRET_KEY:-}" ]; then
+  export TF_VAR_langfuse_secret_key="$LANGFUSE_SECRET_KEY"
+fi
 
 echo "🎯 Applying Terraform..."
 "${TF_APPLY_CMD[@]}"
