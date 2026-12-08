@@ -61,6 +61,12 @@ variable "budget_alert_email" {
   type        = string
 }
 
+variable "out_of_pocket_limit_usd" {
+  description = "Net cost (after credits) that cuts Bedrock off. 0 while credits cover usage."
+  type        = number
+  default     = 1
+}
+
 variable "invocation_alarm_threshold" {
   description = "Hourly Lambda/Bedrock invocation count that trips the CloudWatch alarm"
   type        = number
