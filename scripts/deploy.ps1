@@ -33,6 +33,12 @@ if (-not (terraform workspace list | Select-String $Environment)) {
 if (-not $env:TF_VAR_discord_webhook_url -and $env:DISCORD_WEBHOOK_URL) {
     $env:TF_VAR_discord_webhook_url = $env:DISCORD_WEBHOOK_URL
 }
+if (-not $env:TF_VAR_langfuse_public_key -and $env:LANGFUSE_PUBLIC_KEY) {
+    $env:TF_VAR_langfuse_public_key = $env:LANGFUSE_PUBLIC_KEY
+}
+if (-not $env:TF_VAR_langfuse_secret_key -and $env:LANGFUSE_SECRET_KEY) {
+    $env:TF_VAR_langfuse_secret_key = $env:LANGFUSE_SECRET_KEY
+}
 
 if ($Environment -eq "prod") {
     terraform apply -var-file="prod.tfvars" -var="project_name=$ProjectName" -var="environment=$Environment" -auto-approve

@@ -15,8 +15,8 @@ def client(monkeypatch, tmp_path):
         "retrieve",
         lambda *a, **k: [{"text": "t", "source": "tfm/README.md", "title": "TFM", "source_type": "tfm"}],
     )
-    monkeypatch.setattr(server, "call_bedrock", lambda conv, msg, block: "Answer")
-    monkeypatch.setattr(server, "iter_bedrock_text", lambda conv, msg, block: iter(["An", "swer"]))
+    monkeypatch.setattr(server, "call_bedrock", lambda conv, msg, block: ("Answer", {}))
+    monkeypatch.setattr(server, "iter_bedrock_text", lambda conv, msg, block, usage=None: iter(["An", "swer"]))
     return TestClient(server.app)
 
 
@@ -45,7 +45,7 @@ def test_stream_sends_text_then_done(client):
 def test_notify_without_contact_asks_for_it(client, monkeypatch):
     monkeypatch.setattr(server, "classify", lambda msg: {"intent": "other", "tools": ["notify_owner"], "notify": True})
     blocks = []
-    monkeypatch.setattr(server, "call_bedrock", lambda conv, msg, block: blocks.append(block) or "ok")
+    monkeypatch.setattr(server, "call_bedrock", lambda conv, msg, block: (blocks.append(block) or "ok", {}))
     sid = client.post("/chat", json={"message": "tell Esteban to call me"}).json()["session_id"]
     assert server.ASK_CONTACT_NOTE in blocks[0]
     assert server.load_store(sid)["pending_notify"] is True

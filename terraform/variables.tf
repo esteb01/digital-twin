@@ -79,6 +79,32 @@ variable "embedding_dimensions" {
   default     = 1024
 }
 
+variable "langfuse_public_key" {
+  description = "Langfuse public key. Leave empty to disable tracing."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "langfuse_secret_key" {
+  description = "Langfuse secret key. Leave empty to disable tracing."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "langfuse_host" {
+  description = "Langfuse region endpoint (EU cloud by default)"
+  type        = string
+  default     = "https://cloud.langfuse.com"
+}
+
+variable "memory_retention_days" {
+  description = "Days before stored conversations are deleted from the memory bucket"
+  type        = number
+  default     = 30
+}
+
 variable "discord_webhook_url" {
   description = "Optional Discord webhook for notify_owner. Leave empty to disable."
   type        = string
