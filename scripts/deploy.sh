@@ -55,7 +55,7 @@ echo "NEXT_PUBLIC_API_URL=$API_URL" > .env.production
 
 npm install
 npm run build
-aws s3 sync ./out "s3://$FRONTEND_BUCKET/" --delete --exclude "evals/*"
+aws s3 sync ./out "s3://$FRONTEND_BUCKET/" --delete --exclude "evals/*.json"
 cd ..
 
 # 4. Final messages

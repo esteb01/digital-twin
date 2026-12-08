@@ -53,7 +53,7 @@ Write-Host "Setting API URL for production..." -ForegroundColor Yellow
 
 npm install
 npm run build
-aws s3 sync .\out "s3://$FrontendBucket/" --delete --exclude "evals/*"
+aws s3 sync .\out "s3://$FrontendBucket/" --delete --exclude "evals/*.json"
 Set-Location ..
 
 # 4. Final summary
