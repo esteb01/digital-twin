@@ -60,3 +60,8 @@ output "s3_vector_index" {
   description = "S3 Vectors index name"
   value       = aws_s3vectors_index.rag.index_name
 }
+
+output "github_eval_role_arn" {
+  description = "Role the evaluation workflow assumes"
+  value       = aws_iam_role.github_eval.arn
+}

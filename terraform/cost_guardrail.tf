@@ -77,7 +77,7 @@ resource "aws_iam_role_policy" "budgets_action" {
           "iam:AttachRolePolicy",
           "iam:DetachRolePolicy"
         ]
-        Resource = aws_iam_role.lambda_role.arn
+        Resource = [aws_iam_role.lambda_role.arn, aws_iam_role.github_eval.arn]
       },
       {
         Effect = "Allow"
@@ -143,7 +143,7 @@ resource "aws_budgets_budget_action" "deny_bedrock_at_100" {
   definition {
     iam_action_definition {
       policy_arn = aws_iam_policy.cost_killswitch.arn
-      roles      = [aws_iam_role.lambda_role.name]
+      roles      = [aws_iam_role.lambda_role.name, aws_iam_role.github_eval.name]
     }
   }
 

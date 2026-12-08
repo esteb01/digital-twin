@@ -1,31 +1,128 @@
-name: Nightly twin evaluation
+name: Twin evaluation
+
+# PRs: evaluate the PR's backend, run locally against real Bedrock and the
+#      live RAG index; comment the result. Skips (green) when the PR does not
+#      touch backend/ or knowledge/, so it can be a required check.
+# main: evaluate the live twin after each deploy and every Monday, then
+#      publish the report to the site for /evals.
 
 on:
-  workflow_dispatch:
+  pull_request:
+  workflow_run:
+    workflows: ["Deploy Digital Twin"]
+    types: [completed]
+    branches: [main]
   schedule:
-    - cron: "15 3 * * *"
+    - cron: "15 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   id-token: write
   contents: read
+  pull-requests: write
+
+concurrency:
+  group: twin-eval-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: true
 
 jobs:
   eval:
+    name: Twin evaluation
     runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    env:
+      DEFAULT_AWS_REGION: ${{ secrets.DEFAULT_AWS_REGION }}
+      AWS_REGION: ${{ secrets.DEFAULT_AWS_REGION }}
+      FUNCTION_NAME: twin-dev-api
     steps:
       - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          fetch-depth: 0
+
+      - name: Decide whether to run
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "mode=live" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "mode=pr" >> "$GITHUB_OUTPUT"
+          if git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | grep -qE '^(backend|knowledge)/'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No backend/ or knowledge/ changes: evaluation skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.scope.outputs.run == 'true'
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/twin-dev-github-eval
           role-session-name: github-actions-eval
           aws-region: ${{ secrets.DEFAULT_AWS_REGION }}
+
       - uses: actions/setup-python@v5
+        if: steps.scope.outputs.run == 'true'
         with:
           python-version: "3.12"
-      - name: Install eval deps
-        run: pip install boto3
-      - name: Run heuristic + judge questions
+
+      - name: Install dependencies
+        if: steps.scope.outputs.run == 'true'
+        run: pip install -r backend/requirements.txt
+
+      - name: Start the PR backend locally
+        if: steps.scope.outputs.run == 'true' && steps.scope.outputs.mode == 'pr'
+        working-directory: backend
+        run: |
+          # Same models and RAG index as the live Lambda. No S3 memory, no Discord.
+          aws lambda get-function-configuration --function-name "$FUNCTION_NAME" \
+            --query 'Environment.Variables' --output json > /tmp/lambda-env.json
+          for key in BEDROCK_MODEL_ID ROUTER_MODEL_ID S3_VECTOR_BUCKET S3_VECTOR_INDEX EMBEDDING_MODEL_ID EMBEDDING_DIMENSIONS GITHUB_OWNER GITHUB_REPOS; do
+            echo "$key=$(jq -r --arg k "$key" '.[$k] // empty' /tmp/lambda-env.json)" >> "$GITHUB_ENV"
+          done
+          echo "USE_S3=false" >> "$GITHUB_ENV"
+          echo "DISCORD_WEBHOOK_URL=" >> "$GITHUB_ENV"
+          echo "EVAL_API_URL=http://127.0.0.1:8000" >> "$GITHUB_ENV"
+
+      - name: Run the PR backend
+        if: steps.scope.outputs.run == 'true' && steps.scope.outputs.mode == 'pr'
+        working-directory: backend
+        run: |
+          nohup python -m uvicorn server:app --host 127.0.0.1 --port 8000 > /tmp/uvicorn.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && exit 0; sleep 1; done
+          cat /tmp/uvicorn.log; exit 1
+
+      - name: Point at the live twin
+        if: steps.scope.outputs.run == 'true' && steps.scope.outputs.mode == 'live'
+        run: echo "EVAL_API_URL=${{ secrets.EVAL_API_URL }}" >> "$GITHUB_ENV"
+
+      - name: Evaluate
+        id: eval
+        if: steps.scope.outputs.run == 'true'
+        continue-on-error: true
+        run: python backend/eval/run_eval.py --api-url "$EVAL_API_URL" --out eval-report.json --summary-md eval-summary.md
+
+      - name: Job summary
+        if: steps.scope.outputs.run == 'true'
+        run: cat eval-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment on the PR
+        if: steps.scope.outputs.run == 'true' && steps.scope.outputs.mode == 'pr'
         env:
-          DEFAULT_AWS_REGION: ${{ secrets.DEFAULT_AWS_REGION }}
-          EVAL_API_URL: ${{ secrets.EVAL_API_URL }}
-        run: python backend/eval/run_eval.py
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file eval-summary.md
+
+      - name: Publish to /evals
+        if: steps.scope.outputs.run == 'true' && steps.scope.outputs.mode == 'live'
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          python backend/eval/publish.py --report eval-report.json --bucket "twin-dev-frontend-$ACCOUNT"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.run == 'true'
+        with:
+          name: eval-report
+          path: eval-report.json
+
+      - name: Fail if the gate failed
+        if: steps.scope.outputs.run == 'true' && steps.eval.outcome != 'success'
+        run: exit 1
