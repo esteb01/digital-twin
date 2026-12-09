@@ -110,7 +110,7 @@ export default function Home() {
           Esteban Ruiz
         </a>
         <nav aria-label="Sections">
-          <a href="#work">Work</a>
+          <a href="#work">Projects</a>
           <a href="#story">Story</a>
           <a href="#how">How it&apos;s built</a>
           <a href="#path">Path</a>
@@ -126,12 +126,9 @@ export default function Home() {
               <p className="eyebrow">AI / ML engineer · Bilbao, Spain</p>
               <h1>I build models and ship them.</h1>
               <p className="lead">I&apos;m Esteban, an engineer with an MSc in Applied AI. This site has a twin of me: ask it anything, it answers as me.</p>
-              <div className="actions">
-                <a href="#work" className="btn btn-outline">
-                  See my work
-                </a>
-                <CvDownload variant="outline" />
-              </div>
+              <a href="#work" className="scroll-link">
+                See my projects <span aria-hidden="true">↓</span>
+              </a>
             </div>
             <div className="hero-stage">
               <div className="stage">
@@ -146,7 +143,7 @@ export default function Home() {
 
         <section className="band" id="work">
           <Reveal className="wrap">
-            <h2>Selected work</h2>
+            <h2>Projects</h2>
             <div className="cards">
               {PROJECTS.map((p) => (
                 <article key={p.title} className="card">
@@ -201,32 +198,34 @@ export default function Home() {
 
         <section className="band band-soft" id="path">
           <Reveal className="wrap">
-            <div className="path-head">
-              <div>
+            <div className="path-grid">
+              <div className="path-side">
                 <h2>My path</h2>
                 <p className="sub">Studies, work and projects in one line, newest first.</p>
+                <div className="stage stage-small">
+                  <Mascot model="axolotl" entrance label="A small axolotl mascot that swims in when this section appears" />
+                </div>
               </div>
-              <div className="stage stage-small">
-                <Mascot model="axolotl" entrance label="A small axolotl mascot that swims in when this section appears" />
+              <div>
+                <ol className="timeline">
+                  {PATH.map((row) => (
+                    <li key={row.title}>
+                      <span className="years">{row.years}</span>
+                      <div className="entry">
+                        <span className={`kind kind-${row.kind.toLowerCase()}`}>{row.kind}</span>
+                        <h3>{row.title}</h3>
+                        <p>{row.text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <ul className="skills" aria-label="Skills">
+                  {SKILLS.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
               </div>
             </div>
-            <ol className="timeline">
-              {PATH.map((row) => (
-                <li key={row.title}>
-                  <span className="years">{row.years}</span>
-                  <div className="entry">
-                    <span className={`kind kind-${row.kind.toLowerCase()}`}>{row.kind}</span>
-                    <h3>{row.title}</h3>
-                    <p>{row.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <ul className="skills" aria-label="Skills">
-              {SKILLS.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
           </Reveal>
         </section>
 
