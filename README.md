@@ -8,7 +8,7 @@ I'm looking for AI / ML Engineer roles and available to start now. My last forma
 
 ## Stack
 
-- **Frontend:** Next.js static export on S3 + CloudFront. 3D facet graph plus a chat drawer.
+- **Frontend:** Next.js static export on S3 + CloudFront. One page with the chat in the hero, two animated 3D mascots (three.js) and scroll-in sections; design tokens follow the ERH Twin design system.
 - **API:** FastAPI on AWS Lambda (Python 3.12).
 - **Chat (browser):** Lambda Function URL + [Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter), `POST /chat/stream` (SSE from Bedrock `converse_stream`).
 - **Chat (eval / JSON):** `POST /chat` returns the full reply. Nightly eval should call the Function URL (`EVAL_API_URL`).

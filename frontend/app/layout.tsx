@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, Orbitron } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 
-const display = Orbitron({
-  variable: "--font-display",
-  subsets: ["latin"],
-});
-
-const sans = IBM_Plex_Sans({
+const sans = Figtree({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://erhdigitaltwin.com"),
   title: "Esteban Ruiz",
-  description: "Ask Esteban Ruiz's career digital twin anything about his work.",
+  description: "Esteban Ruiz, AI / ML engineer. I build models and ship them. Ask my digital twin anything about my work.",
   openGraph: {
     title: "Esteban Ruiz",
     description: "Ask anything about my thesis, work, and this AWS digital twin.",
@@ -29,7 +24,7 @@ export const metadata: Metadata = {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: "Probe companion robot — career digital twin",
+        alt: "Esteban Ruiz, AI / ML engineer, and his digital twin mascot",
       },
     ],
   },
@@ -59,9 +54,9 @@ export default function RootLayout({
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Esteban Ruiz" />
         <meta name="twitter:image" content="https://erhdigitaltwin.com/og.png" />
-        <meta property="og:image:alt" content="Probe companion robot — career digital twin" />
+        <meta property="og:image:alt" content="Esteban Ruiz, AI / ML engineer, and his digital twin mascot" />
       </head>
-      <body className={`${display.variable} ${sans.variable} antialiased`}>
+      <body className={`${sans.variable} antialiased`}>
         {children}
       </body>
     </html>

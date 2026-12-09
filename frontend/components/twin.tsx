@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Send } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
+import type { Phase } from './mascot';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -23,14 +24,11 @@ interface Message {
 
 type Chip = { label: string; prompt: string };
 
-const CHIP_CLASS =
-    'rounded-sm border border-[#2d3a4a] bg-[#151b24] px-3 py-1.5 text-sm text-[#c5d0dc] transition-colors hover:border-[#67e8f9]/50 hover:text-[#e8eef4] disabled:cursor-not-allowed disabled:opacity-50';
-
 type TwinProps = {
-    onBusy?: (busy: boolean) => void;
-    compact?: boolean;
-    pendingPrompt?: string;
-    onPromptConsumed?: () => void;
+    /** Reports what the twin is doing, so the mascot can react. */
+    onPhase?: (phase: Phase) => void;
+    /** The text box, for the mascot to look at while the visitor types. */
+    inputRef?: React.RefObject<HTMLInputElement | null>;
 };
 
 const CHIPS: Chip[] = [
@@ -64,25 +62,30 @@ function chipsForIntent(intent?: string): Chip[] {
     return FOLLOWUPS[intent ?? ''] ?? FOLLOWUPS.other;
 }
 
-export default function Twin({ onBusy, compact = false, pendingPrompt, onPromptConsumed }: TwinProps) {
+export default function Twin({ onPhase, inputRef: externalInputRef }: TwinProps) {
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [sessionId, setSessionId] = useState<string>('');
-    const messagesEndRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const logRef = useRef<HTMLDivElement>(null);
+    const ownInputRef = useRef<HTMLInputElement>(null);
+    const inputRef = externalInputRef ?? ownInputRef;
+    const happyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
-
+    // Scroll the conversation box only, never the page.
     useEffect(() => {
-        scrollToBottom();
+        const log = logRef.current;
+        if (log) log.scrollTop = log.scrollHeight;
     }, [messages]);
 
-    useEffect(() => {
-        onBusy?.(isLoading);
-    }, [isLoading, onBusy]);
+    useEffect(() => () => clearTimeout(happyTimer.current), []);
+
+    const onType = (value: string) => {
+        setInput(value);
+        if (isLoading) return;
+        clearTimeout(happyTimer.current);
+        onPhase?.(value.trim() ? 'listening' : 'idle');
+    };
 
     const applyAssistantResult = (
         assistantId: string,
@@ -180,6 +183,10 @@ export default function Twin({ onBusy, compact = false, pendingPrompt, onPromptC
         setMessages(prev => [...prev, userMessage, assistantMessage]);
         setInput('');
         setIsLoading(true);
+        clearTimeout(happyTimer.current);
+        onPhase?.('thinking');
+        let talking = false;
+        let failed = false;
 
         const payload = {
             message: userMessage.content,
@@ -189,6 +196,10 @@ export default function Twin({ onBusy, compact = false, pendingPrompt, onPromptC
         try {
             try {
                 const done = await consumeStream(payload, (chunk) => {
+                    if (!talking) {
+                        talking = true;
+                        onPhase?.('talking');
+                    }
                     setMessages(prev =>
                         prev.map((message) =>
                             message.id === assistantId
@@ -201,10 +212,12 @@ export default function Twin({ onBusy, compact = false, pendingPrompt, onPromptC
             } catch (streamError) {
                 console.error('Stream failed, falling back to /chat', streamError);
                 const data = await postChat(payload);
+                onPhase?.('talking');
                 applyAssistantResult(assistantId, data, true);
             }
         } catch (error) {
             console.error('Error:', error);
+            failed = true;
             setMessages(prev =>
                 prev.map((message) =>
                     message.id === assistantId
@@ -218,174 +231,118 @@ export default function Twin({ onBusy, compact = false, pendingPrompt, onPromptC
             );
         } finally {
             setIsLoading(false);
-            setTimeout(() => {
-                inputRef.current?.focus();
-            }, 100);
+            onPhase?.(failed ? 'idle' : 'happy');
+            happyTimer.current = setTimeout(() => onPhase?.('idle'), 1800);
         }
     };
 
-    useEffect(() => {
-        const prompt = pendingPrompt?.trim();
-        if (!prompt || isLoading) return;
-        onPromptConsumed?.();
-        void sendMessage(prompt);
-        // One-shot seed from a node panel; sendMessage is recreated each render.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [pendingPrompt]);
-
-    const handleKeyPress = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage();
-        }
-    };
+    const showChips = messages.length === 0;
 
     return (
-        <div className={`flex flex-1 flex-col ${compact ? 'min-h-0 h-full' : 'min-h-[calc(100vh-1.5rem)] md:min-h-[calc(100vh-2rem)]'}`}>
-            <header className={`shrink-0 text-center ${compact ? 'mb-2' : 'mb-3'}`}>
-                {!compact && (
-                    <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-[0.08em] text-[#e8eef4] md:text-5xl">
-                        Esteban Ruiz
-                    </h1>
-                )}
-                <p className={`text-[#e8eef4] ${compact ? 'text-sm' : 'mt-2 text-base md:text-lg'}`}>
-                    Ask anything about me!
-                </p>
-                {messages.length === 0 && (
-                    <div className={`flex flex-wrap justify-center gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
-                        {CHIPS.map((chip) => (
-                            <button
-                                key={chip.label}
-                                type="button"
-                                onClick={() => sendMessage(chip.prompt)}
-                                disabled={isLoading}
-                                className={CHIP_CLASS}
-                            >
-                                {chip.label}
-                            </button>
-                        ))}
-                    </div>
-                )}
-            </header>
-
-            <div className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm border border-[#2d3a4a] bg-[#10151c]/90 shadow-[0_0_80px_rgba(103,232,249,0.06)] ${compact ? '' : 'min-h-[28rem]'}`}>
-                <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5">
-                    {messages.map((message, index) => {
-                        const isLastAssistant =
-                            message.role === 'assistant' &&
-                            !message.error &&
-                            !isLoading &&
-                            index === messages.length - 1;
-                        const followups = isLastAssistant ? chipsForIntent(message.intent) : [];
-
-                        return (
-                        <div
-                            key={message.id}
-                            className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                        >
-                            <div className="max-w-[78%]">
-                            <div
-                                className={`rounded-sm px-4 py-3 ${
-                                    message.role === 'user'
-                                        ? 'border border-[#67e8f9]/30 bg-[#163044] text-[#e8eef4]'
-                                        : 'border border-[#2d3a4a] bg-[#151b24] text-[#c5d0dc]'
-                                }`}
-                            >
+        <div className="twin">
+            <div ref={logRef} className="twin-log" aria-live="polite">
+                <div className="bubble bubble-twin">
+                    Hi! I&apos;m Esteban&apos;s twin. Ask me about my thesis, my work, or how I was built.
+                </div>
+                {messages.map((message, index) => {
+                    const isLastAssistant =
+                        message.role === 'assistant' && !message.error && !isLoading && index === messages.length - 1;
+                    const followups = isLastAssistant ? chipsForIntent(message.intent) : [];
+                    return (
+                        <div key={message.id} className={message.role === 'user' ? 'turn turn-me' : 'turn'}>
+                            <div className={message.role === 'user' ? 'bubble bubble-me' : 'bubble bubble-twin'}>
                                 {message.role === 'assistant' ? (
                                     <div className="twin-md">
                                         {message.content ? (
-                                        <ReactMarkdown
-                                            skipHtml
-                                            remarkPlugins={[remarkGfm]}
-                                            components={{
-                                                a: ({ href, children }) => (
-                                                    <a href={href} target="_blank" rel="noreferrer">
-                                                        {children}
-                                                    </a>
-                                                ),
-                                            }}
-                                        >
-                                            {message.content}
-                                        </ReactMarkdown>
+                                            <ReactMarkdown
+                                                skipHtml
+                                                remarkPlugins={[remarkGfm]}
+                                                components={{
+                                                    a: ({ href, children }) => (
+                                                        <a href={href} target="_blank" rel="noreferrer">
+                                                            {children}
+                                                        </a>
+                                                    ),
+                                                }}
+                                            >
+                                                {message.content}
+                                            </ReactMarkdown>
                                         ) : (
-                                            <p className="text-sm text-[#67e8f9]/80">…</p>
+                                            <p className="typing" aria-label="The twin is thinking">
+                                                <span />
+                                                <span />
+                                                <span />
+                                            </p>
                                         )}
                                     </div>
                                 ) : (
                                     <p className="whitespace-pre-wrap">{message.content}</p>
                                 )}
                                 {message.role === 'assistant' && message.sources && message.sources.length > 0 && (
-                                    <details className="mt-2 border-t border-[#2d3a4a] pt-2">
-                                        <summary className="cursor-pointer text-[11px] uppercase tracking-wide text-[#67e8f9]/80">
-                                            Sources
-                                        </summary>
-                                        <ul className="mt-1 space-y-1">
+                                    <details className="sources">
+                                        <summary>Sources</summary>
+                                        <ul>
                                             {message.sources.map((source) => (
-                                                <li key={`${source.source}-${source.title}`} className="text-xs text-[#93a4b8]">
+                                                <li key={`${source.source}-${source.title}`}>
                                                     {source.title} · {source.source}
                                                 </li>
                                             ))}
                                         </ul>
                                     </details>
                                 )}
-                                <p
-                                    className={`mt-1 text-xs ${
-                                        message.role === 'user' ? 'text-[#67e8f9]/70' : 'text-[#6b7c90]'
-                                    }`}
-                                >
-                                    {message.timestamp.toLocaleTimeString()}
-                                </p>
                             </div>
                             {followups.length > 0 && (
-                                <div className="mt-2 flex flex-wrap gap-2">
+                                <div className="chips">
                                     {followups.map((chip) => (
-                                        <button
-                                            key={chip.label}
-                                            type="button"
-                                            onClick={() => sendMessage(chip.prompt)}
-                                            disabled={isLoading}
-                                            className={CHIP_CLASS}
-                                        >
+                                        <button key={chip.label} type="button" onClick={() => sendMessage(chip.prompt)} disabled={isLoading} className="chip">
                                             {chip.label}
                                         </button>
                                     ))}
                                 </div>
                             )}
-                            </div>
                         </div>
-                        );
-                    })}
-
-
-                    <div ref={messagesEndRef} />
-                </div>
-
-                <div className="border-t border-[#2d3a4a] bg-[#0c1118] p-4">
-                    <div className="flex gap-2">
-                        <input
-                            ref={inputRef}
-                            type="text"
-                            value={input}
-                            onChange={(e) => setInput(e.target.value)}
-                            onKeyDown={handleKeyPress}
-                            placeholder="Ask anything about me"
-                            className="flex-1 rounded-sm border border-[#2d3a4a] bg-[#151b24] px-4 py-2.5 text-[#e8eef4] outline-none ring-[#67e8f9] placeholder:text-[#6b7c90] focus:ring-1"
-                            disabled={isLoading}
-                            autoFocus
-                        />
-                        <button
-                            onClick={() => sendMessage()}
-                            disabled={!input.trim() || isLoading}
-                            className="rounded-sm bg-[#163044] px-4 py-2 text-[#67e8f9] transition-colors hover:bg-[#1d4d6b] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <Send className="h-5 w-5" />
-                        </button>
+                    );
+                })}
+                {showChips && (
+                    <div className="chips">
+                        {CHIPS.map((chip) => (
+                            <button key={chip.label} type="button" onClick={() => sendMessage(chip.prompt)} disabled={isLoading} className="chip">
+                                {chip.label}
+                            </button>
+                        ))}
                     </div>
-                    <p className="mt-2 text-[11px] text-[#6b7c90]">
-                        Conversations are logged to improve the twin and deleted after 30 days. No IP addresses are stored; a one-way hash limits each visitor to 20 messages per hour.
-                    </p>
-                </div>
+                )}
             </div>
+
+            <form
+                className="twin-form"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    void sendMessage();
+                }}
+            >
+                <label htmlFor="twin-input" className="sr-only">
+                    Ask my twin
+                </label>
+                <input
+                    id="twin-input"
+                    ref={inputRef}
+                    type="text"
+                    value={input}
+                    onChange={(e) => onType(e.target.value)}
+                    onBlur={() => !isLoading && !input.trim() && onPhase?.('idle')}
+                    placeholder="Ask my twin anything"
+                    maxLength={500}
+                    autoComplete="off"
+                    disabled={isLoading}
+                />
+                <button type="submit" disabled={!input.trim() || isLoading} aria-label="Send">
+                    <ArrowUp aria-hidden="true" />
+                </button>
+            </form>
+            <p className="twin-note">
+                Chats are logged to improve the twin and deleted after 30 days. No IP addresses are stored; a one-way hash limits each visitor to 20 messages per hour.
+            </p>
         </div>
     );
 }

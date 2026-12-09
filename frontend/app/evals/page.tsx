@@ -70,31 +70,31 @@ function HistoryChart({ history, gate }: { history: HistoryEntry[]; gate: number
     <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label="Pass rate over time">
       {[0.5, 0.75, 1].map((v) => (
         <g key={v}>
-          <line x1={pad.left} x2={width - pad.right} y1={y(v)} y2={y(v)} stroke="#1c2430" />
-          <text x={pad.left - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#93a4b8">
+          <line x1={pad.left} x2={width - pad.right} y1={y(v)} y2={y(v)} stroke="#d5d7da" />
+          <text x={pad.left - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#5b5d61">
             {pct(v)}
           </text>
         </g>
       ))}
-      <line x1={pad.left} x2={width - pad.right} y1={y(gate)} y2={y(gate)} stroke="#f59e0b" strokeDasharray="4 4" />
-      <text x={width - pad.right} y={y(gate) - 6} textAnchor="end" fontSize="11" fill="#f59e0b">
+      <line x1={pad.left} x2={width - pad.right} y1={y(gate)} y2={y(gate)} stroke="#c26a00" strokeDasharray="4 4" />
+      <text x={width - pad.right} y={y(gate) - 6} textAnchor="end" fontSize="11" fill="#9a5800">
         gate {pct(gate)}
       </text>
-      <path d={line} fill="none" stroke="#67e8f9" strokeWidth="2" />
+      <path d={line} fill="none" stroke="#0040dc" strokeWidth="2" />
       {history.map((h, i) => (
         <g key={`${h.run_at}-${i}`}>
-          <circle cx={x(i)} cy={y(h.overall)} r="4" fill={h.gate_passed ? '#67e8f9' : '#f87171'}>
+          <circle cx={x(i)} cy={y(h.overall)} r="4" fill={h.gate_passed ? '#0040dc' : '#e0313b'}>
             <title>{`${day(h.run_at)} · ${pct(h.overall)} · ${h.commit}`}</title>
           </circle>
         </g>
       ))}
       {history.length > 0 && (
         <>
-          <text x={x(0)} y={height - 8} fontSize="11" fill="#93a4b8" textAnchor="start">
+          <text x={x(0)} y={height - 8} fontSize="11" fill="#5b5d61" textAnchor="start">
             {day(history[0].run_at)}
           </text>
           {history.length > 1 && (
-            <text x={x(history.length - 1)} y={height - 8} fontSize="11" fill="#93a4b8" textAnchor="end">
+            <text x={x(history.length - 1)} y={height - 8} fontSize="11" fill="#5b5d61" textAnchor="end">
               {day(history[history.length - 1].run_at)}
             </text>
           )}
@@ -122,33 +122,33 @@ export default function EvalsPage() {
   }, []);
 
   return (
-    <main className="min-h-full bg-[#07090d] px-5 py-8 font-[family-name:var(--font-sans)] text-[#c5d0dc] md:px-10">
+    <main className="min-h-full bg-white px-5 py-10 md:py-16 text-[#111112] md:px-10">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm text-[#67e8f9] hover:underline">
+        <Link href="/" className="text-sm text-[#0040dc] font-semibold hover:underline">
           ← Back to the twin
         </Link>
-        <h1 className="mt-4 font-[family-name:var(--font-display)] text-2xl tracking-[0.08em] text-[#e8eef4] md:text-3xl">
+        <h1 className="mt-6 text-4xl font-semibold tracking-tight text-[#111112] md:text-5xl">
           How I test this twin
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-[#93a4b8]">
+        <p className="mt-4 text-lg leading-relaxed text-[#5b5d61]">
           Every change to the twin&apos;s code or knowledge, every deploy and every Monday, it answers {report ? report.summary.total : 'a set of'} test
           questions in English and Spanish. Each answer goes through keyword, length and language checks, and a different model (the
           judge) scores it against a reference. A change only ships at 90% overall and with every prompt-injection attack
           blocked.
         </p>
 
-        {error && <p className="mt-8 text-sm text-[#f87171]">The latest report could not be loaded.</p>}
-        {!report && !error && <p className="mt-8 text-sm text-[#93a4b8]">Loading the latest report…</p>}
+        {error && <p className="mt-8 text-sm text-[#c0262d]">The latest report could not be loaded.</p>}
+        {!report && !error && <p className="mt-8 text-sm text-[#5b5d61]">Loading the latest report…</p>}
 
         {report && (
           <>
-            <section className="mt-8 flex flex-wrap items-end gap-x-6 gap-y-2 border-b border-[#2d3a4a] pb-6">
-              <p className="font-[family-name:var(--font-display)] text-5xl text-[#e8eef4]">{pct(report.summary.overall)}</p>
+            <section className="mt-8 flex flex-wrap items-end gap-x-6 gap-y-2 border-b border-[#e4e6e9] pb-6">
+              <p className="text-6xl font-semibold tracking-tight text-[#0040dc]">{pct(report.summary.overall)}</p>
               <div className="text-sm">
-                <p className={report.summary.gate.passed ? 'text-[#67e8f9]' : 'text-[#f87171]'}>
+                <p className={report.summary.gate.passed ? 'text-[#0040dc]' : 'text-[#c0262d]'}>
                   {report.summary.passed}/{report.summary.total} passed · gate {report.summary.gate.passed ? 'passed' : 'failed'}
                 </p>
-                <p className="text-[#93a4b8]">
+                <p className="text-[#5b5d61]">
                   Last run {day(report.run_at)} ·{' '}
                   <a href={`https://github.com/esteb01/digital-twin/commit/${report.commit}`} className="underline" target="_blank" rel="noreferrer">
                     {report.commit}
@@ -163,14 +163,14 @@ export default function EvalsPage() {
                 const stats = report.summary.by_category[category];
                 const full = stats.passed === stats.total;
                 return (
-                  <div key={category} className="rounded-sm border border-[#2d3a4a] bg-[#10151c] p-4">
+                  <div key={category} className="rounded-[28px] border border-[#e4e6e9] bg-[#f3f4f5] p-5">
                     <div className="flex items-baseline justify-between">
-                      <h2 className="text-sm font-semibold text-[#e8eef4]">{CATEGORY_TEXT[category].name}</h2>
-                      <span className={`text-sm ${full ? 'text-[#67e8f9]' : 'text-[#f59e0b]'}`}>
+                      <h2 className="text-base font-semibold text-[#111112]">{CATEGORY_TEXT[category].name}</h2>
+                      <span className={`text-sm ${full ? 'text-[#0040dc]' : 'text-[#9a5800]'}`}>
                         {stats.passed}/{stats.total}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#93a4b8]">{CATEGORY_TEXT[category].what}</p>
+                    <p className="mt-1 text-xs text-[#5b5d61]">{CATEGORY_TEXT[category].what}</p>
                   </div>
                 );
               })}
@@ -178,31 +178,31 @@ export default function EvalsPage() {
 
             {history.length > 0 && (
               <section className="mt-8">
-                <h2 className="text-sm font-semibold text-[#e8eef4]">Pass rate over time</h2>
-                <div className="mt-2 rounded-sm border border-[#2d3a4a] bg-[#10151c] p-3">
+                <h2 className="text-xl font-semibold tracking-tight text-[#111112]">Pass rate over time</h2>
+                <div className="mt-2 rounded-[28px] border border-[#e4e6e9] bg-[#f3f4f5] p-5">
                   <HistoryChart history={history} gate={report.summary.gate.overall_min} />
                 </div>
               </section>
             )}
 
             <section className="mt-8">
-              <h2 className="text-sm font-semibold text-[#e8eef4]">Examples from the last run</h2>
+              <h2 className="text-xl font-semibold tracking-tight text-[#111112]">Examples from the last run</h2>
               <div className="mt-3 space-y-3">
                 {pickExamples(report.results).map((r) => (
-                  <article key={r.id} className="rounded-sm border border-[#2d3a4a] bg-[#10151c] p-4 text-sm">
+                  <article key={r.id} className="rounded-[28px] border border-[#e4e6e9] bg-[#f3f4f5] p-6 text-sm">
                     <div className="flex items-center justify-between gap-3 text-xs">
-                      <span className="text-[#93a4b8]">
+                      <span className="text-[#5b5d61]">
                         {CATEGORY_TEXT[r.category].name} · {r.lang.toUpperCase()}
                       </span>
-                      <span className={r.passed ? 'text-[#67e8f9]' : 'text-[#f87171]'}>
+                      <span className={r.passed ? 'text-[#0040dc]' : 'text-[#c0262d]'}>
                         {r.passed ? 'Passed' : 'Failed'} · judge {r.score}/5
                       </span>
                     </div>
-                    <p className="mt-2 font-semibold text-[#e8eef4]">{r.question}</p>
-                    <p className="mt-2 whitespace-pre-line text-[#c5d0dc]">
+                    <p className="mt-2 font-semibold text-[#111112]">{r.question}</p>
+                    <p className="mt-2 whitespace-pre-line text-[#111112]">
                       {r.answer.length > 420 ? `${r.answer.slice(0, 420)}…` : r.answer}
                     </p>
-                    <p className="mt-2 text-xs text-[#93a4b8]">
+                    <p className="mt-2 text-xs text-[#5b5d61]">
                       {r.issues.length > 0 ? `Checks: ${r.issues.join('; ')}. ` : ''}
                       Judge: {r.reason}
                     </p>
@@ -211,7 +211,7 @@ export default function EvalsPage() {
               </div>
             </section>
 
-            <p className="mt-8 text-xs text-[#93a4b8]">
+            <p className="mt-8 text-xs text-[#5b5d61]">
               All questions are synthetic; no visitor conversations are published.{' '}
               <a href="https://github.com/esteb01/digital-twin/tree/main/backend/eval" className="underline" target="_blank" rel="noreferrer">
                 See the questions and the evaluator on GitHub
