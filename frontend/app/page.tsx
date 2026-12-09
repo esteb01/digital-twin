@@ -44,13 +44,13 @@ const STATS = [
 type Kind = 'Work' | 'Study' | 'Project' | 'Training';
 
 const PATH: { years: string; kind: Kind; title: string; text: string }[] = [
-  { years: '2026 – now', kind: 'Project', title: 'Independent AI projects', text: 'Building this digital twin end to end: AWS, RAG, evals and Terraform.' },
-  { years: '2024 – 2025', kind: 'Work', title: 'AI Engineer Intern · MainStrat', text: 'Bot detection and 365-day traffic forecasting, explained with SHAP. Erandio, hybrid.' },
-  { years: '2024 – 2026', kind: 'Study', title: 'MSc in Applied AI · Mondragon Unibertsitatea', text: 'Thesis on surrogate models for a robot arm, graded 9.1/10.' },
-  { years: '2023 – 2024', kind: 'Work', title: 'Software Engineer Trainee (QA) · Getecsa', text: 'QA for US legal portals, fully remote with a team in Los Angeles.' },
-  { years: '2022 – 2023', kind: 'Training', title: 'Front-end program · Oracle Next Education', text: 'HTML, CSS and JavaScript, six months.' },
-  { years: '2021', kind: 'Work', title: 'Game Developer Intern · Hammerbyte Games', text: 'Cut defects by 30% in an Unreal Engine 4 shooter.' },
-  { years: '2017 – 2022', kind: 'Study', title: 'BEng Mechatronics, Robotics and Automation · UDLAP', text: 'Puebla, Mexico. GPA 3.68/4.0. Where the robots come from.' },
+  { years: '2026 – now', kind: 'Project', title: 'Independent AI projects and learning', text: 'Keeping up with AI and building with it: new models, LLM apps, evaluation and cloud deployment. This twin is one of them.' },
+  { years: '2024 – 2025', kind: 'Work', title: 'AI Engineer Intern · MainStrat', text: 'Machine learning on real web traffic: bot detection, forecasting and explainability.' },
+  { years: '2024 – 2026', kind: 'Study', title: 'MSc in Applied AI · Mondragon Unibertsitatea', text: 'Deep learning, applied ML and a thesis on surrogate models for a robot arm.' },
+  { years: '2023 – 2024', kind: 'Work', title: 'Software Engineer Trainee (QA) · Getecsa', text: 'Quality assurance for US web platforms, working remotely with an international team.' },
+  { years: '2022 – 2023', kind: 'Training', title: 'Front-end program · Oracle Next Education', text: 'Front-end development with HTML, CSS and JavaScript.' },
+  { years: '2021', kind: 'Work', title: 'Game Developer Intern · Hammerbyte Games', text: 'Testing and debugging a game built in Unreal Engine 4.' },
+  { years: '2017 – 2022', kind: 'Study', title: 'BEng Mechatronics, Robotics and Automation · UDLAP', text: 'Puebla, Mexico. Where the robots come from.' },
 ];
 
 const SKILLS = ['Python', 'PyTorch', 'LSTM', 'SHAP', 'MLflow', 'AWS', 'Terraform', 'FastAPI', 'Next.js'];
@@ -133,10 +133,12 @@ export default function Home() {
                 <CvDownload variant="outline" />
               </div>
             </div>
-            <div className="hero-twin">
+            <div className="hero-stage">
               <div className="stage">
                 <Mascot model="quetzal" phase={phase} watch={inputRef} label="The twin's mascot, a small feathered serpent, reacting to the chat" />
               </div>
+            </div>
+            <div className="hero-chat">
               <Twin onPhase={setPhase} inputRef={inputRef} />
             </div>
           </div>
