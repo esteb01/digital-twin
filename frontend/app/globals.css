@@ -266,6 +266,15 @@ h2 {
   font-size: clamp(44px, 6.4vw, 76px);
   line-height: 1.04;
 }
+.scroll-link {
+  align-self: flex-start;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.scroll-link:hover {
+  text-decoration: underline;
+}
 .lead {
   max-width: 560px;
   font-size: 20px;
@@ -287,7 +296,7 @@ h2 {
   touch-action: pan-y;
 }
 .stage-small {
-  width: min(100%, 260px);
+  width: min(100%, 280px);
   background: var(--bg);
 }
 @media (max-width: 900px) {
@@ -644,17 +653,39 @@ h2 {
 }
 
 /* Path */
-.path-head {
+.path-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 56px;
+  align-items: start;
+}
+/* The heading and the axolotl stay beside the timeline while it scrolls. */
+.path-side {
+  position: sticky;
+  top: 110px;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
-  flex-wrap: wrap;
+  flex-direction: column;
+}
+.path-side .stage {
+  margin-top: 32px;
 }
 .timeline {
   list-style: none;
-  margin: 36px 0 0;
+  margin: 8px 0 0;
   padding: 0;
+}
+@media (max-width: 900px) {
+  .path-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .path-side {
+    position: static;
+  }
+  .path-side .stage {
+    width: min(100%, 220px);
+    align-self: center;
+  }
 }
 .timeline li {
   display: flex;
