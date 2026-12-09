@@ -232,9 +232,25 @@ h2 {
 }
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 48px;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'text chat' 'stage chat';
+  grid-template-rows: auto 1fr;
+  column-gap: 56px;
+  row-gap: 8px;
+}
+.hero-text {
+  grid-area: text;
+  padding-top: 24px;
+}
+.hero-stage {
+  grid-area: stage;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.hero-chat {
+  grid-area: chat;
+  display: flex;
 }
 .hero-text {
   display: flex;
@@ -255,15 +271,9 @@ h2 {
   font-size: 20px;
   color: var(--muted);
 }
-.hero-twin {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
 .stage {
   position: relative;
-  width: min(100%, 340px);
+  width: min(100%, 320px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--surface);
@@ -283,14 +293,19 @@ h2 {
 @media (max-width: 900px) {
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'text' 'stage' 'chat';
+    grid-template-rows: auto;
+    row-gap: 24px;
+  }
+  .hero-text {
+    padding-top: 0;
   }
 }
 
 /* Chat */
 .twin {
   width: 100%;
-  max-width: 460px;
-  padding: 18px;
+  padding: 20px;
   border-radius: var(--radius-card);
   background: var(--surface);
   display: flex;
@@ -298,7 +313,9 @@ h2 {
   gap: 12px;
 }
 .twin-log {
-  max-height: 340px;
+  flex: 1;
+  min-height: 0;
+  max-height: 380px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -474,6 +491,16 @@ h2 {
   border: 1px solid var(--line);
   padding: 4px 8px;
   text-align: left;
+}
+
+/* On wide screens the chat fills the whole right column. */
+@media (min-width: 901px) {
+  .hero-chat .twin {
+    height: clamp(560px, calc(100vh - 160px), 720px);
+  }
+  .hero-chat .twin-log {
+    max-height: none;
+  }
 }
 
 /* Cards */
